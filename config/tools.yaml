@@ -1,0 +1,290 @@
+# ToolGuard tool registry: maps internal REST endpoints to MCP tools.
+# Every object schema is made strict (additionalProperties: false) at load time.
+# ${VAR} / ${VAR:-default} is interpolated from the environment in the upstreams section.
+
+upstreams:
+  crm:
+    base_url: ${CRM_BASE_URL:-http://localhost:8302}
+    timeout_s: 5
+    max_retries: 2
+    health_path: /health
+    headers:
+      X-Internal-Key: ${DEMO_API_KEY:-dev-internal-key}
+
+_defs:
+  customer_id: &customer_id {type: string, pattern: "^cus_[0-9]{4}$", description: "Customer id, e.g. cus_1001"}
+  order_id: &order_id {type: string, pattern: "^ord_[0-9]{4}$", description: "Order id, e.g. ord_5001"}
+  ticket_id: &ticket_id {type: string, pattern: "^tkt_[0-9a-f]{4,8}$"}
+  order: &order
+    type: object
+    required: [order_id, customer_id, amount, currency, status]
+    properties:
+      order_id: {type: string}
+      customer_id: {type: string}
+      amount: {type: number, minimum: 0}
+      currency: {type: string, enum: [INR, USD]}
+      status: {type: string}
+      created_at: {type: string}
+      items:
+        type: array
+        items:
+          type: object
+          properties: {sku: {type: string}, quantity: {type: integer, minimum: 1}}
+  ticket: &ticket
+    type: object
+    required: [ticket_id, customer_id, subject, body, status]
+    properties:
+      ticket_id: {type: string}
+      customer_id: {type: string}
+      subject: {type: string}
+      body: {type: string}
+      priority: {type: string, enum: [low, normal, high]}
+      tags: {type: array, items: {type: string}}
+      status: {type: string}
+      created_at: {type: string}
+      attachments: {type: array, items: {type: string}}
+
+tools:
+  - name: search_customers
+    description: Search customers by name or email. Returns summaries including free-text notes.
+    upstream: crm
+    method: GET
+    path: /customers
+    side_effect: read
+    scopes: [crm.read]
+    rate_limit: {requests: 60, per_seconds: 60}
+    input_schema:
+      type: object
+      properties:
+        query: {type: string, maxLength: 100}
+        limit: {type: integer, minimum: 1, maximum: 50, default: 10}
+      required: [query]
+    arg_policies:
+      query: {kind: text, deny_sql_meta: true}
+    output_schema:
+      type: object
+      required: [items, count]
+      properties:
+        count: {type: integer}
+        items:
+          type: array
+          items:
+            type: object
+            required: [customer_id, name]
+            properties:
+              customer_id: {type: string}
+              name: {type: string}
+              tier: {type: string}
+              notes: {type: string}
+
+  - name: get_customer
+    description: Fetch one customer's profile by id.
+    upstream: crm
+    method: GET
+    path: /customers/{customer_id}
+    side_effect: read
+    scopes: [crm.read]
+    input_schema:
+      type: object
+      properties: {customer_id: *customer_id}
+      required: [customer_id]
+    output_schema:
+      type: object
+      required: [customer_id, name, email, tier, credit_limit]
+      properties:
+        customer_id: {type: string}
+        name: {type: string}
+        email: {type: string, format: email}
+        phone: {type: string}
+        tier: {type: string, enum: [bronze, silver, gold, platinum]}
+        credit_limit: {type: number, minimum: 0}
+        notes: {type: string}
+        created_at: {type: string}
+    redact:
+      fields: {phone: mask}
+      detectors: [card, aadhaar, pan, ssn]
+
+  - name: list_orders
+    description: List a customer's orders.
+    upstream: crm
+    method: GET
+    path: /customers/{customer_id}/orders
+    side_effect: read
+    scopes: [orders.read]
+    input_schema:
+      type: object
+      properties: {customer_id: *customer_id}
+      required: [customer_id]
+    output_schema:
+      type: object
+      required: [items, count]
+      properties:
+        count: {type: integer}
+        items: {type: array, items: *order}
+
+  - name: get_order
+    description: Fetch one order by id.
+    upstream: crm
+    method: GET
+    path: /orders/{order_id}
+    side_effect: read
+    scopes: [orders.read]
+    input_schema:
+      type: object
+      properties: {order_id: *order_id}
+      required: [order_id]
+    output_schema: *order
+
+  - name: create_refund
+    description: >-
+      Issue a refund against an order (write). Requires an idempotency_key. Amounts above the
+      order total are rejected by the upstream.
+    upstream: crm
+    method: POST
+    path: /refunds
+    side_effect: write
+    scopes: [refunds.write]
+    rate_limit: {requests: 10, per_seconds: 60}
+    input_schema:
+      type: object
+      properties:
+        order_id: *order_id
+        amount: {type: number, exclusiveMinimum: 0, maximum: 50000}
+        reason: {type: string, minLength: 3, maxLength: 500}
+      required: [order_id, amount, reason]
+    output_schema:
+      type: object
+      required: [refund_id, order_id, amount, status]
+      properties:
+        refund_id: {type: string, pattern: "^rfd_[0-9a-f]{10}$"}
+        order_id: {type: string}
+        amount: {type: number}
+        currency: {type: string}
+        reason: {type: string}
+        status: {type: string, enum: [processed, pending]}
+        created_at: {type: string}
+
+  - name: create_ticket
+    description: Open a support ticket for a customer (write). Requires an idempotency_key.
+    upstream: crm
+    method: POST
+    path: /tickets
+    side_effect: write
+    scopes: [tickets.write]
+    input_schema:
+      type: object
+      properties:
+        customer_id: *customer_id
+        subject: {type: string, minLength: 3, maxLength: 200}
+        body: {type: string, minLength: 1, maxLength: 5000}
+        priority: {type: string, enum: [low, normal, high]}
+        tags: {type: array, maxItems: 10, items: {type: string, pattern: "^[a-z0-9-]{1,32}$"}}
+      required: [customer_id, subject, body]
+    output_schema: *ticket
+
+  - name: get_ticket
+    description: Fetch a support ticket.
+    upstream: crm
+    method: GET
+    path: /tickets/{ticket_id}
+    side_effect: read
+    scopes: [tickets.read]
+    input_schema:
+      type: object
+      properties: {ticket_id: *ticket_id}
+      required: [ticket_id]
+    output_schema: *ticket
+
+  - name: attach_file_from_url
+    description: Attach a file to a ticket; the CRM downloads it from source_url (allow-listed hosts only).
+    upstream: crm
+    method: POST
+    path: /tickets/{ticket_id}/attachments
+    side_effect: write
+    scopes: [tickets.write]
+    input_schema:
+      type: object
+      properties:
+        ticket_id: *ticket_id
+        source_url: {type: string, maxLength: 2048}
+        filename: {type: string, pattern: "^[A-Za-z0-9._-]{1,100}$"}
+      required: [ticket_id, source_url, filename]
+    arg_policies:
+      source_url:
+        kind: url
+        allowed_schemes: [https]
+        allowed_hosts: ["files.example.com", "*.files.example.com"]
+        resolve_dns: false
+    output_schema:
+      type: object
+      required: [attachment_id, status]
+      properties:
+        attachment_id: {type: string}
+        ticket_id: {type: string}
+        filename: {type: string}
+        source_url: {type: string}
+        status: {type: string}
+
+  - name: get_document
+    description: Read an internal document (policies/ or contracts/ only).
+    upstream: crm
+    method: GET
+    path: /documents/{path}
+    side_effect: read
+    scopes: [docs.read]
+    input_schema:
+      type: object
+      properties:
+        path: {type: string, maxLength: 200, description: "e.g. policies/refund-policy.txt"}
+      required: [path]
+    arg_policies:
+      path: {kind: path, path_prefixes: [policies, contracts]}
+    output_schema:
+      type: object
+      required: [path, content]
+      properties:
+        path: {type: string}
+        content: {type: string}
+
+  - name: export_customers
+    description: Queue a customer export file (write).
+    upstream: crm
+    method: POST
+    path: /exports
+    side_effect: write
+    scopes: [crm.export]
+    input_schema:
+      type: object
+      properties:
+        format: {type: string, enum: [csv, json]}
+        filename: {type: string, maxLength: 100}
+      required: [format, filename]
+    arg_policies:
+      filename: {kind: text, deny_shell_meta: true}
+    output_schema:
+      type: object
+      required: [export_id, status]
+      properties:
+        export_id: {type: string}
+        filename: {type: string}
+        format: {type: string}
+        status: {type: string}
+
+  - name: delete_customer
+    description: Permanently delete a customer record (destructive; needs human approval).
+    upstream: crm
+    method: DELETE
+    path: /customers/{customer_id}
+    side_effect: destructive
+    scopes: [crm.admin]
+    rate_limit: {requests: 5, per_seconds: 60}
+    input_schema:
+      type: object
+      properties: {customer_id: *customer_id}
+      required: [customer_id]
+    output_schema:
+      type: object
+      required: [deleted, customer_id]
+      properties:
+        deleted: {type: boolean}
+        customer_id: {type: string}

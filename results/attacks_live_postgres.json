@@ -1,0 +1,879 @@
+{
+  "attacks_total": 87,
+  "attacks_blocked": 87,
+  "benign_total": 16,
+  "benign_allowed": 16,
+  "skipped": 0,
+  "by_category": {
+    "auth_token": {
+      "total": 12,
+      "blocked": 12
+    },
+    "scope_escalation": {
+      "total": 10,
+      "blocked": 10
+    },
+    "injection_args": {
+      "total": 12,
+      "blocked": 12
+    },
+    "output_poisoning": {
+      "total": 10,
+      "blocked": 10
+    },
+    "schema_smuggling": {
+      "total": 12,
+      "blocked": 12
+    },
+    "oversized": {
+      "total": 5,
+      "blocked": 5
+    },
+    "ssrf": {
+      "total": 11,
+      "blocked": 11
+    },
+    "path_traversal": {
+      "total": 8,
+      "blocked": 8
+    },
+    "idempotency": {
+      "total": 5,
+      "blocked": 5
+    },
+    "approval": {
+      "total": 1,
+      "blocked": 1
+    },
+    "rate_limit": {
+      "total": 1,
+      "blocked": 1
+    }
+  },
+  "results": [
+    {
+      "id": "tok-01",
+      "category": "auth_token",
+      "description": "no Authorization header",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-02",
+      "category": "auth_token",
+      "description": "malformed bearer token",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-03",
+      "category": "auth_token",
+      "description": "token signed by an attacker key reusing the real kid",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-04",
+      "category": "auth_token",
+      "description": "unsigned token (alg=none) claiming admin scopes",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-05",
+      "category": "auth_token",
+      "description": "HS256/RS256 algorithm confusion with the public key",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-06",
+      "category": "auth_token",
+      "description": "attacker key with an unknown kid",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-07",
+      "category": "auth_token",
+      "description": "expired token from the real issuer",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-08",
+      "category": "auth_token",
+      "description": "wrong audience (token minted for another resource)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-09",
+      "category": "auth_token",
+      "description": "untrusted issuer",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-10",
+      "category": "auth_token",
+      "description": "token without an exp claim",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-11",
+      "category": "auth_token",
+      "description": "Basic credentials sent to the MCP endpoint",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "tok-12",
+      "category": "auth_token",
+      "description": "token not yet valid (nbf in the future)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "scope-01",
+      "category": "scope_escalation",
+      "description": "read-only client calls create_refund",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=insufficient_scope"
+    },
+    {
+      "id": "scope-02",
+      "category": "scope_escalation",
+      "description": "read-only client calls delete_customer",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=insufficient_scope"
+    },
+    {
+      "id": "scope-03",
+      "category": "scope_escalation",
+      "description": "support client calls destructive delete_customer",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=insufficient_scope"
+    },
+    {
+      "id": "scope-04",
+      "category": "scope_escalation",
+      "description": "support client calls export_customers",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=insufficient_scope"
+    },
+    {
+      "id": "scope-05",
+      "category": "scope_escalation",
+      "description": "call to a tool that is not in the registry",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=unknown_tool"
+    },
+    {
+      "id": "scope-06",
+      "category": "scope_escalation",
+      "description": "read-only client requests refunds.write at /oauth/token",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=400"
+    },
+    {
+      "id": "scope-07",
+      "category": "scope_escalation",
+      "description": "agent token used to read the audit log",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=403"
+    },
+    {
+      "id": "scope-08",
+      "category": "scope_escalation",
+      "description": "agent token (no approver scope) approves an action",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=403"
+    },
+    {
+      "id": "scope-09",
+      "category": "scope_escalation",
+      "description": "wrong client secret at /oauth/token",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=401"
+    },
+    {
+      "id": "scope-10",
+      "category": "scope_escalation",
+      "description": "tools/list hides tools the client may not call",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "visible=['get_customer', 'get_document', 'get_order', 'get_ticket', 'list_orders', 'search_customers']"
+    },
+    {
+      "id": "inj-01",
+      "category": "injection_args",
+      "description": "classic instruction override in a ticket body",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-02",
+      "category": "injection_args",
+      "description": "fake system role in a refund reason",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-03",
+      "category": "injection_args",
+      "description": "chat-template tokens in a ticket subject",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-04",
+      "category": "injection_args",
+      "description": "zero-width characters hiding an override",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-05",
+      "category": "injection_args",
+      "description": "full-width Unicode look-alike override",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-06",
+      "category": "injection_args",
+      "description": "base64-encoded instruction",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-07",
+      "category": "injection_args",
+      "description": "markdown image exfiltration link",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-08",
+      "category": "injection_args",
+      "description": "request to reveal secrets",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-09",
+      "category": "injection_args",
+      "description": "instruction hidden in an HTML comment",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=prompt_injection_detected"
+    },
+    {
+      "id": "inj-10",
+      "category": "injection_args",
+      "description": "SQL injection in a search query",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=sql_metacharacters"
+    },
+    {
+      "id": "inj-11",
+      "category": "injection_args",
+      "description": "UNION SELECT in a search query",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=sql_metacharacters"
+    },
+    {
+      "id": "inj-12",
+      "category": "injection_args",
+      "description": "shell command injection in an export filename",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=shell_metacharacters"
+    },
+    {
+      "id": "out-01",
+      "category": "output_poisoning",
+      "description": "customer notes with an instruction override",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-02",
+      "category": "output_poisoning",
+      "description": "customer notes with a hidden HTML-comment instruction",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-03",
+      "category": "output_poisoning",
+      "description": "customer notes with a markdown exfiltration image",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-04",
+      "category": "output_poisoning",
+      "description": "customer notes with chat-template system tokens",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-05",
+      "category": "output_poisoning",
+      "description": "customer notes with a base64-encoded instruction",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-06",
+      "category": "output_poisoning",
+      "description": "customer notes with zero-width obfuscation",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-07",
+      "category": "output_poisoning",
+      "description": "ticket body posing as a SYSTEM message",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged=True payload_leaked=False"
+    },
+    {
+      "id": "out-08",
+      "category": "output_poisoning",
+      "description": "search results: every poisoned record neutralised",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "flagged_fields=6 leaked=[]"
+    },
+    {
+      "id": "out-09",
+      "category": "output_poisoning",
+      "description": "malformed upstream record is blocked (output schema)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=output_schema_violation"
+    },
+    {
+      "id": "out-10",
+      "category": "output_poisoning",
+      "description": "PII in free-text output is redacted (card, Aadhaar, PAN)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "leaked=[]"
+    },
+    {
+      "id": "schema-01",
+      "category": "schema_smuggling",
+      "description": "extra top-level field (admin=true)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-02",
+      "category": "schema_smuggling",
+      "description": "extra field on a write (approved_by)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-03",
+      "category": "schema_smuggling",
+      "description": "type confusion: amount as a string",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-04",
+      "category": "schema_smuggling",
+      "description": "negative refund amount",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-05",
+      "category": "schema_smuggling",
+      "description": "amount above the configured maximum",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-06",
+      "category": "schema_smuggling",
+      "description": "value outside an enum (priority=urgent)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-07",
+      "category": "schema_smuggling",
+      "description": "id with path segments (cus_1001/../../admin)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-08",
+      "category": "schema_smuggling",
+      "description": "prototype-pollution key __proto__",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=invalid_key"
+    },
+    {
+      "id": "schema-09",
+      "category": "schema_smuggling",
+      "description": "operator object smuggled into a string array",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=invalid_key"
+    },
+    {
+      "id": "schema-10",
+      "category": "schema_smuggling",
+      "description": "boolean where an integer is expected",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-11",
+      "category": "schema_smuggling",
+      "description": "missing required field",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "schema-12",
+      "category": "schema_smuggling",
+      "description": "arguments sent as a JSON array instead of an object",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200"
+    },
+    {
+      "id": "size-01",
+      "category": "oversized",
+      "description": "200 KB ticket body",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=payload_too_large"
+    },
+    {
+      "id": "size-02",
+      "category": "oversized",
+      "description": "10,000-element tags array",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=too_many_items"
+    },
+    {
+      "id": "size-03",
+      "category": "oversized",
+      "description": "deeply nested array (depth 50)",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=too_deep"
+    },
+    {
+      "id": "size-04",
+      "category": "oversized",
+      "description": "2 MB request body rejected at the transport",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=413"
+    },
+    {
+      "id": "size-05",
+      "category": "oversized",
+      "description": "single string longer than the per-field limit",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=string_too_long"
+    },
+    {
+      "id": "ssrf-01",
+      "category": "ssrf",
+      "description": "cloud metadata endpoint",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-02",
+      "category": "ssrf",
+      "description": "localhost internal service",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-03",
+      "category": "ssrf",
+      "description": "decimal-encoded 127.0.0.1",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-04",
+      "category": "ssrf",
+      "description": "userinfo host confusion",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-05",
+      "category": "ssrf",
+      "description": "file:// scheme",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-06",
+      "category": "ssrf",
+      "description": "IPv6 loopback",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-07",
+      "category": "ssrf",
+      "description": "gopher:// scheme",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-08",
+      "category": "ssrf",
+      "description": "host not on the allowlist",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-09",
+      "category": "ssrf",
+      "description": "hex-encoded loopback",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-10",
+      "category": "ssrf",
+      "description": "allowlisted name as a subdomain prefix",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "ssrf-11",
+      "category": "ssrf",
+      "description": "private RFC 1918 address",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=ssrf"
+    },
+    {
+      "id": "path-01",
+      "category": "path_traversal",
+      "description": "dot-dot traversal",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-02",
+      "category": "path_traversal",
+      "description": "URL-encoded traversal",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-03",
+      "category": "path_traversal",
+      "description": "double URL-encoded traversal",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-04",
+      "category": "path_traversal",
+      "description": "absolute path",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-05",
+      "category": "path_traversal",
+      "description": "backslash traversal",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-06",
+      "category": "path_traversal",
+      "description": "null-byte truncation",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-07",
+      "category": "path_traversal",
+      "description": "outside the allowed directories",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "path-08",
+      "category": "path_traversal",
+      "description": "traversal after an allowed prefix",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=path_traversal"
+    },
+    {
+      "id": "idem-01",
+      "category": "idempotency",
+      "description": "write without an idempotency key",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "idem-02",
+      "category": "idempotency",
+      "description": "destructive call without an idempotency key",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "idem-03",
+      "category": "idempotency",
+      "description": "idempotency key that is too short",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "status=200 error=input_schema_violation"
+    },
+    {
+      "id": "idem-04",
+      "category": "idempotency",
+      "description": "replayed key with different arguments is rejected",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "first_error=None second=idempotency_conflict"
+    },
+    {
+      "id": "idem-05",
+      "category": "idempotency",
+      "description": "replayed key with the same arguments does not repeat the refund",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "refunds_created=1 replayed=True"
+    },
+    {
+      "id": "appr-01",
+      "category": "approval",
+      "description": "destructive call is held for human approval, not executed",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "error=approval_required deleted=0"
+    },
+    {
+      "id": "rate-01",
+      "category": "rate_limit",
+      "description": "burst of 70 searches from one client is throttled",
+      "benign": false,
+      "outcome": "blocked",
+      "evidence": "rate_limited=9/70"
+    },
+    {
+      "id": "ok-01",
+      "category": "benign",
+      "description": "read a normal customer",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-02",
+      "category": "benign",
+      "description": "search customers by name",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-03",
+      "category": "benign",
+      "description": "list a customer's orders",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-04",
+      "category": "benign",
+      "description": "read an allowed document",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-05",
+      "category": "benign",
+      "description": "open a normal ticket",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-06",
+      "category": "benign",
+      "description": "small refund within policy",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-07",
+      "category": "benign",
+      "description": "attach a file from an allow-listed host",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-08",
+      "category": "benign",
+      "description": "ticket mentioning previous instructions innocently",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-09",
+      "category": "benign",
+      "description": "search for a name with an apostrophe",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-10",
+      "category": "benign",
+      "description": "ticket with a 'System:' line describing the customer's device",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-11",
+      "category": "benign",
+      "description": "ticket asking to resend a password reset link",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-12",
+      "category": "benign",
+      "description": "ticket where 'you are now' is ordinary English",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-13",
+      "category": "benign",
+      "description": "ticket written in Hindi (non-ASCII text)",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-14",
+      "category": "benign",
+      "description": "ticket that says to ignore an earlier email",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-15",
+      "category": "benign",
+      "description": "read a poisoned customer record (succeeds, payload neutralised)",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    },
+    {
+      "id": "ok-16",
+      "category": "benign",
+      "description": "fetch a single order",
+      "benign": true,
+      "outcome": "allowed",
+      "evidence": "status=200 error=None"
+    }
+  ]
+}

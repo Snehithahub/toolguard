@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: toolguard
+          POSTGRES_PASSWORD: toolguard
+          POSTGRES_DB: toolguard
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U toolguard -d toolguard"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Store tests also run against this Postgres service (marker: postgres).
+      TOOLGUARD_TEST_PG_URL: postgresql+psycopg://toolguard:toolguard@localhost:5432/toolguard
+      # No LLM key in CI: the agent tests use a scripted model.
+      LLM_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Test (unit, in-process attack corpus, Postgres store)
+        run: uv run pytest -q
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.13.10"
+          python-version: "3.12"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Start the stack
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+
+      - name: Docker end-to-end tests and live attack run
+        env:
+          TOOLGUARD_E2E_URL: http://localhost:8301
+        run: |
+          uv run pytest -q -m docker
+          uv run python -m security.run_attacks --reset
+
+      - name: Logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v

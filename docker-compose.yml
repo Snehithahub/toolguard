@@ -1,0 +1,57 @@
+# cp .env.example .env && docker compose up -d --build
+# Gateway: http://localhost:8301 (MCP endpoint /mcp, docs /docs)   Demo CRM: http://localhost:8302
+# Postgres instead of SQLite: set TOOLGUARD_DATABASE_URL (see .env.example) and add
+# `--profile postgres` to the command above.
+x-app: &app
+  build: .
+  image: toolguard:local
+  env_file:
+    - path: .env
+      required: false
+  restart: unless-stopped
+
+services:
+  crm:
+    <<: *app
+    command: ["toolguard", "demo-crm", "--host", "0.0.0.0", "--port", "8302"]
+    environment:
+      HEALTHCHECK_URL: http://127.0.0.1:8302/health
+    ports:
+      - "8302:8302"
+
+  gateway:
+    <<: *app
+    command: ["toolguard", "serve", "--host", "0.0.0.0", "--port", "8301"]
+    environment:
+      CRM_BASE_URL: http://crm:8302
+    ports:
+      - "8301:8301"
+    volumes:
+      - toolguard-data:/app/data  # signing key + SQLite audit log
+    depends_on:
+      crm:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+        required: false
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: toolguard
+      POSTGRES_PASSWORD: toolguard
+      POSTGRES_DB: toolguard
+    ports:
+      - "127.0.0.1:8303:5432"
+    volumes:
+      - toolguard-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U toolguard -d toolguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  toolguard-data:
+  toolguard-pg:

@@ -1,0 +1,33 @@
+# OAuth2 clients for the built-in demo authorization server (client-credentials grant).
+# Secrets are never stored here: use secret_env (plaintext in the environment, e.g. .env)
+# or secret_hash (generate with: echo -n 'secret' | toolguard hash-secret).
+clients:
+  - client_id: support-agent
+    description: Customer-support AI agent
+    secret_env: SUPPORT_AGENT_SECRET
+    scopes: [crm.read, orders.read, refunds.write, tickets.read, tickets.write, docs.read]
+
+  - client_id: readonly-agent
+    description: Read-only analytics agent
+    secret_env: READONLY_AGENT_SECRET
+    scopes: [crm.read, orders.read, tickets.read, docs.read]
+
+  - client_id: ops-agent
+    description: Operations agent allowed to request destructive actions (with approval)
+    secret_env: OPS_AGENT_SECRET
+    scopes: [crm.read, crm.admin, crm.export]
+
+  - client_id: auditor
+    description: Security team; reads the audit log
+    secret_env: AUDITOR_SECRET
+    scopes: [toolguard.admin]
+
+  - client_id: approver
+    description: Human approval console
+    secret_env: APPROVER_SECRET
+    scopes: [toolguard.approve]
+
+  - client_id: bench-agent
+    description: Load-test client used by security/bench_latency.py
+    secret_env: BENCH_AGENT_SECRET
+    scopes: [crm.read, orders.read]

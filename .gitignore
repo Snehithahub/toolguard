@@ -1,0 +1,17 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+data/
+*.db
+*.db-wal
+*.db-shm
+*.pem
+*.log
+.coverage
+htmlcov/

@@ -1,0 +1,64 @@
+[project]
+name = "toolguard"
+version = "0.1.0"
+description = "A secure MCP gateway that exposes internal enterprise REST APIs to AI agents with OAuth2, per-tool permissions, JSON Schema validation, sanitization and audit logging."
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+authors = [{ name = "Snehitha Telkapally" }]
+dependencies = [
+    "mcp>=1.9,<2",
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+    "httpx>=0.27,<1",
+    "pydantic>=2.7,<3",
+    "pydantic-settings>=2.3,<3",
+    "pyyaml>=6.0,<7",
+    "jsonschema[format-nongpl]>=4.22,<5",
+    "pyjwt[crypto]>=2.8,<3",
+    "cryptography>=42,<47",
+    "sqlalchemy>=2.0,<3",
+    "psycopg[binary]>=3.1,<4",
+    "structlog>=24.1,<26",
+    "python-dotenv>=1.0,<2",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2,<9",
+    "pytest-asyncio>=0.23,<2",
+    "ruff>=0.5,<1",
+]
+
+[project.scripts]
+toolguard = "toolguard.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/toolguard", "src/demo_api"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+markers = [
+    "postgres: needs a running Postgres (set TOOLGUARD_TEST_PG_URL)",
+    "docker: end-to-end tests against the docker compose stack (set TOOLGUARD_E2E_URL)",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "ASYNC", "RUF"]
+ignore = ["S101", "S105", "S106", "RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]
+"security/*" = ["S"]
+"examples/*" = ["S"]
