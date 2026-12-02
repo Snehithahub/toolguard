@@ -67,7 +67,7 @@ class JWKSKeySource:
         self._ttl = ttl_s
         self._min_refresh = min_refresh_s
         self._keys: dict[str, Any] = {}
-        self._fetched_at = 0.0
+        self._fetched_at = float("-inf")  # never fetched; monotonic() can be small on a fresh boot
         self._lock = anyio.Lock()
 
     async def _refresh(self) -> None:
